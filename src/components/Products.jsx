@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
 import { addCart } from "../redux/action";
 
@@ -7,12 +7,15 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import { products } from "../data/products";
+import SmartSearchComponent from "./SmartSearch";
 
 const Products = () => {
   const [data, setData] = useState([]);
-  const [filter, setFilter] = useState(data);
+  const [filter, setFilter] = useState([]);
   const [loading, setLoading] = useState(false);
-  let componentMounted = true;
+  const [searchQuery, setSearchQuery] = useState('');
+  const componentMounted = useRef(true);
 
   const dispatch = useDispatch();
 
@@ -21,22 +24,29 @@ const Products = () => {
   };
 
   useEffect(() => {
-    const getProducts = async () => {
+    const loadProducts = () => {
       setLoading(true);
-      const response = await fetch("https://fakestoreapi.com/products/");
-      if (componentMounted) {
-        setData(await response.clone().json());
-        setFilter(await response.json());
-        setLoading(false);
-      }
-
-      return () => {
-        componentMounted = false;
-      };
+      // Simulate loading delay for better UX
+      setTimeout(() => {
+        if (componentMounted.current) {
+          setData(products);
+          setFilter(products);
+          setLoading(false);
+        }
+      }, 500);
     };
 
-    getProducts();
+    loadProducts();
+
+    return () => {
+      componentMounted.current = false;
+    };
   }, []);
+
+  const handleSearchResults = (results, query) => {
+    setFilter(results);
+    setSearchQuery(query);
+  };
 
   const Loading = () => {
     return (
@@ -69,6 +79,7 @@ const Products = () => {
   const filterProduct = (cat) => {
     const updatedList = data.filter((item) => item.category === cat);
     setFilter(updatedList);
+    setSearchQuery(''); // Clear search query when using category filter
   };
 
   const ShowProducts = () => {
@@ -77,33 +88,30 @@ const Products = () => {
         <div className="buttons text-center py-5">
           <button
             className="btn btn-outline-dark btn-sm m-2"
-            onClick={() => setFilter(data)}
+            onClick={() => {
+              setFilter(data);
+              setSearchQuery('');
+            }}
           >
             All
           </button>
           <button
             className="btn btn-outline-dark btn-sm m-2"
-            onClick={() => filterProduct("men's clothing")}
+            onClick={() => filterProduct("shoes")}
           >
-            Men's Clothing
-          </button>
-          <button
-            className="btn btn-outline-dark btn-sm m-2"
-            onClick={() => filterProduct("women's clothing")}
-          >
-            Women's Clothing
-          </button>
-          <button
-            className="btn btn-outline-dark btn-sm m-2"
-            onClick={() => filterProduct("jewelery")}
-          >
-            Jewelery
+            Shoes
           </button>
           <button
             className="btn btn-outline-dark btn-sm m-2"
             onClick={() => filterProduct("electronics")}
           >
             Electronics
+          </button>
+          <button
+            className="btn btn-outline-dark btn-sm m-2"
+            onClick={() => filterProduct("clothing")}
+          >
+            Clothing
           </button>
         </div>
 
@@ -131,8 +139,11 @@ const Products = () => {
                 </div>
                 <ul className="list-group list-group-flush">
                   <li className="list-group-item lead">$ {product.price}</li>
-                  {/* <li className="list-group-item">Dapibus ac facilisis in</li>
-                    <li className="list-group-item">Vestibulum at eros</li> */}
+                  <li className="list-group-item">
+                    <small className="text-muted">
+                      <i className="fa fa-star text-warning"></i> {product.rating} | {product.brand}
+                    </small>
+                  </li>
                 </ul>
                 <div className="card-body">
                   <Link
@@ -163,10 +174,32 @@ const Products = () => {
       <div className="container my-3 py-3">
         <div className="row">
           <div className="col-12">
-            <h2 className="display-5 text-center">Latest Products</h2>
+            <h2 className="display-5 text-center">AI-Powered Product Catalog</h2>
             <hr />
           </div>
         </div>
+        
+        {/* Smart Search Component */}
+        {!loading && (
+          <SmartSearchComponent 
+            products={data} 
+            onResults={handleSearchResults}
+          />
+        )}
+        
+        {/* Search Results Info */}
+        {searchQuery && (
+          <div className="row mb-3">
+            <div className="col-12">
+              <div className="alert alert-info">
+                <i className="fa fa-search me-2"></i>
+                Search results for: "<strong>{searchQuery}</strong>" 
+                <span className="badge bg-primary ms-2">{filter.length} product(s) found</span>
+              </div>
+            </div>
+          </div>
+        )}
+        
         <div className="row justify-content-center">
           {loading ? <Loading /> : <ShowProducts />}
         </div>
